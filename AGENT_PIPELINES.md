@@ -636,3 +636,367 @@ class UserAuthService:
 
 ---
 
+## ПАЙПЛАЙН 4: MULTI-AGENT SYSTEM (Координация через Supervisor)
+
+**Назначение:** Решение сложных задач через оркестрацию нескольких специализированных агентов под управлением Supervisor agent.
+
+**Расположение:** `app/modules/intelligence/agents/chat_agents/pydantic_multi_agent.py`
+
+**ASCII Диаграмма:**
+```
+┌────────────────────────────┐
+│  User Query + Context      │
+│  (Complex Task)            │
+└─────────────┬──────────────┘
+              │
+              ▼
+┌─────────────────────────────────────────────────────────────┐
+│  SUPERVISOR AGENT INITIALIZATION                            │
+│                                                             │
+│  Pydantic AI Agent создается с:                             │
+│  ┌────────────────────────────────────────────────────────┐ │
+│  │  Instructions (System Prompt):                         │ │
+│  │  "Problem-solving supervisor who orchestrates          │ │
+│  │   subagents to efficiently solve complex tasks"        │ │
+│  │                                                        │ │
+│  │  Phases:                                               │ │
+│  │  🚀 MANDATORY PLANNING:                                │ │
+│  │     1. Analyze (objectives, dependencies, constraints) │ │
+│  │     2. Break down (logical, delegable chunks)          │ │
+│  │     3. Create TODOs (use create_todo tool)             │ │
+│  │     4. Plan delegation (execution order, context)      │ │
+│  │     5. Document strategy                               │ │
+│  │                                                        │ │
+│  │  📋 EXECUTION & ADAPTATION:                            │ │
+│  │     - Execute systematically                           │ │
+│  │     - Track progress (update todo status)              │ │
+│  │     - Adapt plan based on discoveries                  │ │
+│  │     - Verify completion                                │ │
+│  │                                                        │ │
+│  │  🎯 INTELLIGENT DELEGATION:                            │ │
+│  │     - When to delegate                                 │ │
+│  │     - How to delegate effectively                      │ │
+│  │     - Pass context via `context` parameter             │ │
+│  │                                                        │ │
+│  │  💾 CODE MANAGEMENT:                                   │ │
+│  │     - ALWAYS use code changes tools                    │ │
+│  │     - Fetch files with line numbers                    │ │
+│  │     - Preserve indentation                             │ │
+│  │     - Verify edits                                     │ │
+│  └────────────────────────────────────────────────────────┘ │
+│                                                             │
+│  Tools Available:                                           │
+│  - Delegation tools: delegate_to_think_execute              │
+│  - Code management: add_file, update_lines, insert, delete  │
+│  - Code display: show_updated_file, show_diff               │
+│  - TODO management: create_todo, update_todo, get_todos     │
+│  - Session tracking: get_session_metadata                   │
+│  - Knowledge graph tools (all from QNA agent)               │
+│  - External tools (web, github, linear, jira)               │
+└─────────────┬───────────────────────────────────────────────┘
+              │
+              ▼
+┌─────────────────────────────────────────────────────────────┐
+│  PHASE 1: PLANNING (Обязательная фаза)                      │
+│                                                             │
+│  Supervisor Agent выполняет:                                │
+│                                                             │
+│  1. Анализирует запрос:                                     │
+│     "User wants to implement authentication system          │
+│      with JWT, need to analyze existing code,               │
+│      implement new endpoints, write tests"                  │
+│                                                             │
+│  2. Разбивает на chunk'и:                                   │
+│     ┌─────────────────────────────────────────────┐        │
+│     │ Chunk 1: Analyze existing auth structure    │        │
+│     │ Chunk 2: Design JWT implementation          │        │
+│     │ Chunk 3: Implement JWT utilities            │        │
+│     │ Chunk 4: Create auth endpoints              │        │
+│     │ Chunk 5: Write unit tests                   │        │
+│     │ Chunk 6: Write integration tests            │        │
+│     └─────────────────────────────────────────────┘        │
+│                                                             │
+│  3. Создает TODOs через create_todo:                        │
+│     ┌──────────────────────────────────────────────────┐   │
+│     │ TODO 1: [pending] Analyze existing auth code     │   │
+│     │ TODO 2: [pending] Design JWT structure           │   │
+│     │ TODO 3: [pending] Implement create_token()       │   │
+│     │ TODO 4: [pending] Implement verify_token()       │   │
+│     │ TODO 5: [pending] Create /login endpoint         │   │
+│     │ TODO 6: [pending] Create /verify endpoint        │   │
+│     │ TODO 7: [pending] Write unit tests               │   │
+│     │ TODO 8: [pending] Write integration tests        │   │
+│     └──────────────────────────────────────────────────┘   │
+│                                                             │
+│  4. Документирует стратегию в ответе пользователю          │
+└─────────────┬───────────────────────────────────────────────┘
+              │
+              ▼
+┌─────────────────────────────────────────────────────────────┐
+│  PHASE 2: EXECUTION LOOP                                    │
+│                                                             │
+│  Supervisor итеративно выполняет задачи:                    │
+│                                                             │
+│  ┌───────────────────────────────────────────────────────┐ │
+│  │ Iteration 1: Analyze existing code                    │ │
+│  │ ─────────────────────────────────────────────────────│ │
+│  │                                                       │ │
+│  │ 1. Update TODO 1: pending → in_progress              │ │
+│  │    Tool: update_todo(id=1, status="in_progress")     │ │
+│  │                                                       │ │
+│  │ 2. Use knowledge graph tools directly:               │ │
+│  │    Tool: ask_knowledge_graph_queries                  │ │
+│  │    Input: "authentication user login"                 │ │
+│  │    Result: Found existing auth module structure       │ │
+│  │                                                       │ │
+│  │ 3. Fetch existing code:                              │ │
+│  │    Tool: get_code_from_probable_node_name            │ │
+│  │    Input: "auth_service"                             │ │
+│  │    Result: Current auth implementation details        │ │
+│  │                                                       │ │
+│  │ 4. Update TODO 1: in_progress → completed            │ │
+│  │    Tool: update_todo(id=1, status="completed",       │ │
+│  │                     notes="Found basic auth...")      │ │
+│  └───────────────────────────────────────────────────────┘ │
+│                                                             │
+│  ┌───────────────────────────────────────────────────────┐ │
+│  │ Iteration 2: Implement JWT token creation            │ │
+│  │ ─────────────────────────────────────────────────────│ │
+│  │                                                       │ │
+│  │ 1. Update TODO 3: pending → in_progress              │ │
+│  │                                                       │ │
+│  │ 2. Fetch file structure:                             │ │
+│  │    Tool: fetch_file                                   │ │
+│  │    Input: path="app/auth/jwt.py",                    │ │
+│  │           with_line_numbers=true                      │ │
+│  │    Result: Existing file content with line numbers    │ │
+│  │                                                       │ │
+│  │ 3. Add new code:                                     │ │
+│  │    Tool: insert_lines                                │ │
+│  │    Input: file="app/auth/jwt.py",                    │ │
+│  │           line_number=10,                            │ │
+│  │           content="def create_access_token(...)..."  │ │
+│  │    Result: Code inserted                             │ │
+│  │                                                       │ │
+│  │ 4. Verify changes:                                   │ │
+│  │    Tool: fetch_file (с контекстом вокруг строки)     │ │
+│  │    Проверка: indentation ✓, syntax ✓                 │ │
+│  │                                                       │ │
+│  │ 5. Display changes:                                  │ │
+│  │    Tool: show_diff(project_id)                       │ │
+│  │    Tool: show_updated_file                           │ │
+│  │                                                       │ │
+│  │ 6. Update TODO 3: in_progress → completed            │ │
+│  └───────────────────────────────────────────────────────┘ │
+│                                                             │
+│  ┌───────────────────────────────────────────────────────┐ │
+│  │ Iteration 3: Delegate test writing                   │ │
+│  │ ─────────────────────────────────────────────────────│ │
+│  │                                                       │ │
+│  │ Decision: Тесты - это focused task, делегируем!      │ │
+│  │                                                       │ │
+│  │ 1. Update TODO 7: pending → in_progress              │ │
+│  │                                                       │ │
+│  │ 2. Prepare delegation:                               │ │
+│  │    ┌─────────────────────────────────────────────┐   │ │
+│  │    │ DELEGATION CALL                             │   │ │
+│  │    │                                             │   │ │
+│  │    │ Tool: delegate_to_think_execute             │   │ │
+│  │    │                                             │   │ │
+│  │    │ Input:                                      │   │ │
+│  │    │   task_description:                         │   │ │
+│  │    │     "Write unit tests for JWT functions     │   │ │
+│  │    │      create_access_token and verify_token"  │   │ │
+│  │    │                                             │   │ │
+│  │    │   context:                                  │   │ │
+│  │    │     "JWT implementation in app/auth/jwt.py  │   │ │
+│  │    │      lines 10-50. Functions use SECRET_KEY  │   │ │
+│  │    │      from config. Return format is dict     │   │ │
+│  │    │      with 'access_token' and 'token_type'   │   │ │
+│  │    │      keys. Test framework: pytest."         │   │ │
+│  │    └─────────────────────────────────────────────┘   │ │
+│  │                                                       │ │
+│  │ 3. Delegation процесс запускается...                 │ │
+│  │    (см. SUB-AGENT EXECUTION ниже)                    │ │
+│  │                                                       │ │
+│  │ 4. Получен результат от sub-agent:                   │ │
+│  │    Result: "## Task Result\n\nCreated test suite..." │ │
+│  │                                                       │ │
+│  │ 5. Extract Task Result section:                      │ │
+│  │    Extracted: "Created test suite with 8 tests..."   │ │
+│  │                                                       │ │
+│  │ 6. Update TODO 7: in_progress → completed            │ │
+│  │    Notes: "Sub-agent created comprehensive tests"    │ │
+│  └───────────────────────────────────────────────────────┘ │
+│                                                             │
+│  ... продолжение для остальных TODOs ...                   │
+│                                                             │
+└─────────────┬───────────────────────────────────────────────┘
+              │
+              ├──────────────────────────┐
+              │                          │
+              ▼                          ▼
+┌─────────────────────────┐   ┌────────────────────────────────┐
+│  DIRECT TOOL USAGE      │   │  SUB-AGENT EXECUTION           │
+│                         │   │  (Delegation)                  │
+│  Supervisor использует: │   │                                │
+│  - Knowledge graph      │   │  ┌──────────────────────────┐  │
+│  - Code management      │   │  │ 1. Create Delegate Agent │  │
+│  - Web search           │   │  │    Type: think_execute   │  │
+│  - GitHub/Jira/Linear   │   │  │                          │  │
+│  - TODO management      │   │  │    Configuration:        │  │
+│                         │   │  │    Role: "Task Execution │  │
+│  Когда:                 │   │  │           Specialist"    │  │
+│  - Нужен общий контекст │   │  │    Goal: "Execute        │  │
+│  - Координация задач    │   │  │           specific tasks"│  │
+│  - Управление кодом     │   │  │                          │  │
+└─────────────────────────┘   │  │    Backstory: "Focused   │  │
+                              │  │    task executor..."     │  │
+                              │  │                          │  │
+                              │  │    Task Description:     │  │
+                              │  │    "Execute the specific │  │
+                              │  │     well-defined task"   │  │
+                              │  └──────────────────────────┘  │
+                              │                                │
+                              │  ┌──────────────────────────┐  │
+                              │  │ 2. Build Delegation      │  │
+                              │  │    Prompt                │  │
+                              │  │                          │  │
+                              │  │    Template:             │  │
+                              │  │    "Execute this focused │  │
+                              │  │     task for supervisor: │  │
+                              │  │                          │  │
+                              │  │     TASK:                │  │
+                              │  │     {task_description}   │  │
+                              │  │                          │  │
+                              │  │     PROJECT CONTEXT:     │  │
+                              │  │     {project_context}    │  │
+                              │  │                          │  │
+                              │  │     Task-specific:       │  │
+                              │  │     {context}"           │  │
+                              │  └──────────────────────────┘  │
+                              │                                │
+                              │  ┌──────────────────────────┐  │
+                              │  │ 3. Run Delegate Agent    │  │
+                              │  │                          │  │
+                              │  │    Agent выполняет:      │  │
+                              │  │    - Читает task + ctx   │  │
+                              │  │    - Использует tools    │  │
+                              │  │      (те же что у        │  │
+                              │  │       supervisor)        │  │
+                              │  │    - Формирует результат │  │
+                              │  │      в "## Task Result"  │  │
+                              │  │      секции              │  │
+                              │  │                          │  │
+                              │  │    Max iterations: 15    │  │
+                              │  │    Independent usage     │  │
+                              │  │    tracking              │  │
+                              │  └──────────────────────────┘  │
+                              │                                │
+                              │  ┌──────────────────────────┐  │
+                              │  │ 4. Return Result         │  │
+                              │  │                          │  │
+                              │  │    AgentDelegationResult:│  │
+                              │  │    - agent_type          │  │
+                              │  │    - result (str)        │  │
+                              │  │    - success (bool)      │  │
+                              │  │    - error (optional)    │  │
+                              │  │    - usage (tokens)      │  │
+                              │  └──────────────────────────┘  │
+                              └────────────────────────────────┘
+              │
+              ▼
+┌─────────────────────────────────────────────────────────────┐
+│  PHASE 3: COMPLETION & VERIFICATION                         │
+│                                                             │
+│  1. Проверка всех TODOs:                                    │
+│     Tool: get_todos()                                       │
+│     Verify: all status === "completed"                      │
+│                                                             │
+│  2. Review session changes:                                 │
+│     Tool: get_session_metadata()                            │
+│     Returns: {                                              │
+│       "files_modified": 5,                                  │
+│       "total_lines_added": 234,                             │
+│       "total_lines_removed": 12,                            │
+│       "files": [...]                                        │
+│     }                                                       │
+│                                                             │
+│  3. Display all changes:                                    │
+│     Tool: show_diff(project_id) для каждого файла          │
+│     Tool: show_updated_file для критичных файлов           │
+│                                                             │
+│  4. Final response generation                               │
+└─────────────┬───────────────────────────────────────────────┘
+              │
+              ▼
+┌─────────────────────────────────────────────────────────────┐
+│  OUTPUT: ChatAgentResponse                                  │
+│                                                             │
+│  response: """                                              │
+│    # JWT Authentication Implementation Complete             │
+│                                                             │
+│    ✅ Completed Tasks:                                      │
+│    1. Analyzed existing auth structure                      │
+│    2. Implemented JWT token functions                       │
+│    3. Created authentication endpoints                      │
+│    4. Written comprehensive tests                           │
+│                                                             │
+│    📦 Files Modified (5):                                   │
+│    - app/auth/jwt.py (+89 lines)                           │
+│    - app/api/endpoints/auth.py (+67 lines)                 │
+│    - tests/test_jwt.py (+45 lines)                         │
+│    - tests/test_auth_endpoints.py (+33 lines)              │
+│    - app/core/config.py (+12 lines)                        │
+│                                                             │
+│    🔍 Changes Summary:                                      │
+│    [Diff displays...]                                       │
+│  """                                                        │
+│                                                             │
+│  tool_calls: [                                              │
+│    {tool: "create_todo", ...},                             │
+│    {tool: "ask_knowledge_graph_queries", ...},             │
+│    {tool: "insert_lines", ...},                            │
+│    {tool: "delegate_to_think_execute", ...},               │
+│    {tool: "show_diff", ...},                               │
+│    ...                                                      │
+│  ]                                                          │
+│                                                             │
+│  citations: [file paths from code changes]                  │
+└─────────────────────────────────────────────────────────────┘
+```
+
+**Ключевые особенности Multi-Agent Pipeline:**
+
+1. **Обязательная фаза планирования:**
+   - TODO creation before execution
+   - Strategy documentation
+   - Dependency mapping
+
+2. **Адаптивное выполнение:**
+   - Plan evolves based on discoveries
+   - TODO updates reflect progress
+   - Context accumulation
+
+3. **Умное делегирование:**
+   - Context passing через `context` parameter
+   - Targeted task delegation
+   - Independent usage tracking для sub-agents
+
+4. **Управление кодом:**
+   - Persistent code changes manager
+   - Line-level precision (insert_lines, delete_lines, update_file_lines)
+   - Automatic indentation preservation
+   - Verification after edits
+
+5. **Streaming и события:**
+   - Real-time TODO updates
+   - Tool call streaming
+   - Delegation progress tracking
+
+**Когда используется Multi-Agent vs Single Agent:**
+- **Multi-Agent:** Сложные задачи, требующие планирования, несколько этапов, code generation
+- **Single Agent:** Простые lookup, Q&A, debugging assistance
+
+---
+
