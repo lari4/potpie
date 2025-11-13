@@ -1000,3 +1000,198 @@ class UserAuthService:
 
 ---
 
+## РЕЗЮМЕ ПАЙПЛАЙНОВ
+
+### Основные типы пайплайнов
+
+| Пайплайн | Сложность | Использование | Ключевые компоненты |
+|----------|-----------|---------------|---------------------|
+| Auto-Router | Низкая | Маршрутизация запросов | Classification LLM, Agent Descriptions |
+| Classification | Средняя | Определение необходимости агента | 7 специализированных промтов |
+| QNA Agent | Средняя-Высокая | Вопросы о кодовой базе | Knowledge Graph, 14+ tools |
+| Multi-Agent | Очень высокая | Сложные задачи, code generation | Supervisor, Delegates, TODO system, Code Manager |
+
+### Поток данных в системе
+
+```
+User Query
+    │
+    ├─→ [Prompt Enhancement] (опционально)
+    │       └─→ Enhanced Query
+    │
+    ├─→ [Auto-Router] (если включен)
+    │       └─→ Selected Agent
+    │
+    ├─→ [Classification]
+    │       ├─→ LLM_SUFFICIENT → Direct LLM Response
+    │       └─→ AGENT_REQUIRED → Full Agent Pipeline
+    │
+    └─→ [Agent Execution]
+            ├─→ Single Agent (QNA, Debug, Test, etc.)
+            │       ├─→ System Prompt (Stage 1)
+            │       ├─→ Task Prompt
+            │       ├─→ Tool Loop
+            │       └─→ Human Prompt (Stage 2)
+            │
+            └─→ Multi-Agent System
+                    ├─→ Supervisor Agent
+                    │       ├─→ Planning Phase (TODOs)
+                    │       ├─→ Execution Loop
+                    │       │       ├─→ Direct Tool Usage
+                    │       │       └─→ Delegation to Sub-Agents
+                    │       └─→ Completion & Verification
+                    │
+                    └─→ Delegate Agents (Think-Execute)
+                            ├─→ Delegation Prompt
+                            ├─→ Tool Execution
+                            └─→ Task Result
+```
+
+### Использование промтов по этапам
+
+**Этап 1: Routing & Classification**
+- Auto Router Classification Prompt
+- Agent-specific Classification Prompts (7 типов)
+- Prompt Enhancement (2 варианта)
+
+**Этап 2: Agent Initialization**
+- System Prompts (Stage 1) - определяют личность и роль
+- Task Prompts - детальные инструкции по выполнению
+
+**Этап 3: Execution**
+- Human Prompts (Stage 2) - обработка пользовательского ввода
+- Delegation Prompts - для multi-agent системы
+
+**Этап 4: Specialized Contexts**
+- Multimodal Analysis Instructions - для изображений
+- Code Management Guidelines - для работы с кодом
+
+### Инструменты по категориям
+
+**Knowledge Graph (9 инструментов):**
+- `ask_knowledge_graph_queries` - NL запросы к графу
+- `get_code_from_probable_node_name` - поиск по имени
+- `get_code_from_multiple_node_ids` - batch получение кода
+- `get_node_neighbours_from_node_id` - анализ зависимостей
+- `get_nodes_from_tags` - поиск по тегам
+- `get_code_file_structure` - структура файлов
+- `fetch_file` - получение файла с опциональными line numbers
+- `analyze_code_structure` - AST анализ
+
+**Code Changes Management (7 инструментов):**
+- `add_file_to_changes` - добавить новый файл
+- `update_file_lines` - заменить строки
+- `insert_lines` - вставить на позицию
+- `delete_lines` - удалить диапазон
+- `replace_in_file` - замена по паттерну
+- `show_updated_file` - показать полный файл
+- `show_diff` / `get_file_diff` - показать изменения
+
+**External Services (8+ инструментов):**
+- `web_search_tool` - поиск в интернете
+- `webpage_extractor` - извлечение контента
+- `github_tool` - работа с GitHub
+- `get_linear_issue`, `update_linear_issue` - Linear integration
+- `get_jira_issue`, `search_jira_issues` - Jira integration
+
+**TODO Management (3 инструмента):**
+- `create_todo` - создать задачу
+- `update_todo` - обновить статус/notes
+- `get_todos` - получить список
+
+### Паттерны обработки ошибок
+
+**Classification Errors:**
+```python
+try:
+    classification = await llm_provider.call_with_structured_output(...)
+except (ValueError, TypeError, KeyError, Exception):
+    # Fallback к текущему агенту
+    selected_agent = ctx.curr_agent_id
+```
+
+**Delegation Errors:**
+```python
+AgentDelegationResult(
+    agent_type=agent_type,
+    success=False,
+    error="timeout" | "empty_result" | "exception",
+    result="## Task Result\n❌ ERROR: ..."
+)
+# Supervisor может retry или выбрать другой подход
+```
+
+**Tool Execution Errors:**
+- Wrapped в try-except
+- Возвращают error message string
+- Agent может адаптировать стратегию
+
+### Оптимизации и best practices
+
+**Token Optimization:**
+- Code changes tools вместо включения кода в response text (70-85% экономии)
+- Task Result extraction для delegation (только нужная часть)
+- Structured output (Pydantic) для надежности
+
+**Context Management:**
+- Context passing в delegation (избежать повторного fetch)
+- Session-based code changes (персистентность)
+- TODO system для tracking прогресса
+
+**Tool Usage Patterns:**
+1. **Wide → Deep:** ask_knowledge_graph → get_code → get_neighbours
+2. **Structure First:** get_file_structure → analyze_code → get_code
+3. **Dependency Tracing:** get_code → get_neighbours (recursive)
+
+### Различия между агентами
+
+| Агент | Фокус | Ключевые промты | Специализация tools |
+|-------|-------|-----------------|---------------------|
+| QNA | Объяснение кода | Context awareness, Citations | Knowledge Graph |
+| Debug | Поиск проблем | Error analysis, Hypotheses | KG + Logging suggestions |
+| Unit Test | Генерация тестов | Test plans, Coverage | KG + Test frameworks |
+| Integration Test | Интеграционные тесты | Component analysis, Mocking | KG + Imports resolution |
+| Code Changes | Blast radius | Impact analysis, Entry points | KG + Change analysis |
+| LLD | Дизайн | Architecture, Consistency | KG + Design patterns |
+| Code Gen | Генерация кода | Precise editing, Indentation | Code Changes Manager |
+| General Purpose | Общие запросы | Web access, Simple lookups | Web tools, No KG |
+
+### Streaming и Real-time Updates
+
+**Supported Events:**
+- `PartStartEvent` - начало генерации
+- `PartDeltaEvent` - инкрементальный текст
+- `FunctionToolCallEvent` - вызов инструмента
+- `FunctionToolResultEvent` - результат инструмента
+- TODO updates - обновления статуса задач
+- Delegation events - начало/завершение delegation
+
+**User Experience:**
+```
+User видит в реальном времени:
+1. "🤔 Analyzing query..."
+2. "📋 Created TODO: Analyze existing code"
+3. "🔍 Using tool: ask_knowledge_graph_queries"
+4. "✅ Completed TODO: Analyze existing code"
+5. "👥 Delegating to think_execute agent..."
+6. "✅ Received result from sub-agent"
+7. "📝 Final response..."
+```
+
+---
+
+## ЗАКЛЮЧЕНИЕ
+
+Система Potpie использует сложную архитектуру агентов с четкими пайплайнами для обработки различных типов запросов. Ключевые принципы:
+
+1. **Модульность:** Каждый агент специализирован, но использует общую инфраструктуру
+2. **Адаптивность:** Classification и routing обеспечивают правильный выбор агента
+3. **Эффективность:** Structured output, token optimization, context reuse
+4. **Прозрачность:** Detailed tool calls, citations, streaming updates
+5. **Масштабируемость:** Multi-agent система для сложных задач
+
+**Общее количество промтов:** 30+
+**Общее количество инструментов:** 27+
+**Типов агентов:** 8 (7 специализированных + 1 multi-agent)
+**Пайплайнов:** 5 основных + варианты
+
